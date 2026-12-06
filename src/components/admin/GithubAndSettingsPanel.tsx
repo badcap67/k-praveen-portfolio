@@ -56,7 +56,7 @@ export function GithubIntegrationPanel({
     portfolio.siteSettings.githubOwner || "badcap67"
   );
   const [repo, setRepo] = useState(
-    portfolio.siteSettings.githubRepo || "k-praveen-ece-portfolio"
+    portfolio.siteSettings.githubRepo || "k-praveen-portfolio"
   );
   const [isPrivate, setIsPrivate] = useState(false);
   const [commitMessage, setCommitMessage] = useState(
@@ -472,11 +472,11 @@ export function WebsiteSettingsPanel({
           <ul className="mt-2 space-y-1 text-xs text-silver-300">
             <li className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              Viewer Gate: {envStatus.hasPortfolioPassword ? "Active" : "Missing"}
+              Public Portfolio: Open (No Login)
             </li>
             <li className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              Owner Auth: {envStatus.hasAdminPassword ? "Active" : "Missing"}
+              Owner Auth (/admin): {envStatus.hasAdminPassword ? "Active" : "Missing"}
             </li>
           </ul>
         </div>

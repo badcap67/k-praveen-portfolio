@@ -1,20 +1,26 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readStoredAsset } from "@/lib/objectStorage";
-import { getSessionFromRequest } from "@/lib/serverAuth";
+import { isAssetPubliclyPublished } from "@/lib/portfolioStore";
+import { getAdminSessionFromRequest } from "@/lib/serverAuth";
 
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ filename: string }> }
 ) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json(
-      { error: "Authentication required" },
-      { status: 401, headers: { "Cache-Control": "no-store" } }
-    );
+  const { filename } = await context.params;
+  const publicUrl = `/api/uploads/${filename}`;
+  const isPublishedAsset = await isAssetPubliclyPublished(publicUrl);
+
+  if (!isPublishedAsset) {
+    const admin = await getAdminSessionFromRequest(request);
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Authorization required to view draft or private assets." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
   }
 
-  const { filename } = await context.params;
   const asset = await readStoredAsset(filename);
   if (!asset) {
     return NextResponse.json({ error: "File not found." }, { status: 404 });
@@ -32,7 +38,9 @@ export async function GET(
       "Content-Type": asset.mimeType,
       "Content-Disposition": disposition,
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
+      "Cache-Control": isPublishedAsset
+        ? "public, max-age=60, stale-while-revalidate=300"
+        : "private, no-store",
     },
   });
 }

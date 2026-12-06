@@ -737,7 +737,7 @@ export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
   siteSettings: {
     siteTitle: "Personal Portfolio — K PRAVEEN | ECE & Intelligent Systems",
     githubOwner: "badcap67",
-    githubRepo: "k-praveen-ece-portfolio",
+    githubRepo: "k-praveen-portfolio",
     lastGithubSyncAt: null,
     lastGithubCommitSha: "",
   },

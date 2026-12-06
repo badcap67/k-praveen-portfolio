@@ -1566,3 +1566,27 @@ export async function updateSiteSettingsRecord(
 
   return readPortfolioData({ includeDrafts: true });
 }
+
+export async function isAssetPubliclyPublished(
+  publicUrl: string
+): Promise<boolean> {
+  if (!publicUrl || !publicUrl.startsWith("/api/uploads/")) return false;
+  const published = await readPortfolioData({ includeDrafts: false });
+
+  if (published.contact.resumeUrl === publicUrl) return true;
+  if (published.certifications.some((c) => c.fileUrl === publicUrl)) return true;
+  if (published.achievements.some((a) => a.certificateUrl === publicUrl)) {
+    return true;
+  }
+  if (
+    published.projects.some(
+      (p) =>
+        p.thumbnailUrl === publicUrl ||
+        p.demoVideoUrl === publicUrl ||
+        p.screenshots.includes(publicUrl)
+    )
+  ) {
+    return true;
+  }
+  return false;
+}

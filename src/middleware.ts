@@ -2,29 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
   sanitizeNextPath,
-  SESSION_COOKIE_NAME,
   verifySessionToken,
 } from "@/lib/auth";
-
-const PUBLIC_PATHS = new Set([
-  "/unlock",
-  "/admin/login",
-  "/api/auth/login",
-  "/api/auth/logout",
-  "/api/auth/session",
-  "/api/admin/auth/login",
-  "/api/admin/auth/logout",
-  "/api/admin/auth/session",
-  "/api/health",
-  "/favicon.ico",
-  "/robots.txt",
-]);
-
-function isPublicStaticAsset(pathname: string): boolean {
-  if (pathname.startsWith("/_next/")) return true;
-  if (PUBLIC_PATHS.has(pathname)) return true;
-  return false;
-}
 
 function buildAbsoluteUrl(request: NextRequest, pathAndQuery: string): URL {
   const proto =
@@ -47,21 +26,23 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
-    pathname === "/robots.txt"
+    pathname === "/robots.txt" ||
+    pathname === "/icon.svg"
   ) {
     return NextResponse.next();
   }
 
-  const visitorToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  // Legacy visitor lock route redirects straight to public homepage
+  if (pathname === "/unlock") {
+    return NextResponse.redirect(buildAbsoluteUrl(request, "/"), { status: 307 });
+  }
+
   const adminToken = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
-
-  const [visitorSession, adminSession] = await Promise.all([
-    verifySessionToken(visitorToken, "portfolio_visitor"),
-    verifySessionToken(adminToken, "portfolio_owner_admin"),
-  ]);
-
+  const adminSession = await verifySessionToken(
+    adminToken,
+    "portfolio_owner_admin"
+  );
   const isAdmin = Boolean(adminSession);
-  const isViewer = Boolean(visitorSession) || isAdmin;
 
   // Owner Admin Login Route
   if (pathname === "/admin/login") {
@@ -82,8 +63,13 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Protected Owner Dashboard & Admin APIs — visitor password is NEVER sufficient
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin/")) {
+  // Strictly protect /admin and /api/admin/* (plus mutating legacy upload APIs)
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/api/admin/") ||
+    pathname === "/api/certificates" ||
+    pathname === "/api/resume"
+  ) {
     if (
       pathname === "/api/admin/auth/login" ||
       pathname === "/api/admin/auth/logout" ||
@@ -120,52 +106,11 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Visitor Unlock Route
-  if (pathname === "/unlock") {
-    if (isViewer) {
-      const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
-      const response = NextResponse.redirect(
-        buildAbsoluteUrl(request, safeNext),
-        { status: 307 }
-      );
-      response.headers.set("Cache-Control", "private, no-store");
-      return response;
-    }
-    const response = NextResponse.next();
-    response.headers.set("Cache-Control", "private, no-store");
-    return response;
-  }
-
-  if (isPublicStaticAsset(pathname)) {
-    return NextResponse.next();
-  }
-
-  // Protected Portfolio Viewing Routes
-  if (!isViewer) {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json(
-        { error: "Authentication required" },
-        { status: 401, headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
-    const requestedPath = `${pathname}${search}`;
-    const safeNext = sanitizeNextPath(requestedPath);
-    const unlockLocation =
-      safeNext !== "/"
-        ? `/unlock?next=${encodeURIComponent(safeNext)}`
-        : "/unlock";
-
-    const response = NextResponse.redirect(
-      buildAbsoluteUrl(request, unlockLocation),
-      { status: 307 }
-    );
-    response.headers.set("Cache-Control", "no-store");
-    return response;
-  }
-
+  // Public portfolio routes (/, /projects/[slug], /api/portfolio, /api/uploads/*, /api/health)
   const response = NextResponse.next();
-  response.headers.set("Cache-Control", "private, no-store");
+  if (pathname.startsWith("/api/")) {
+    response.headers.set("Cache-Control", "no-store");
+  }
   return response;
 }
 

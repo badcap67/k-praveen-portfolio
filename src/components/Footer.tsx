@@ -86,7 +86,7 @@ export function Footer({ ownerName, institution, contact }: FooterProps) {
 
           <div className="inline-flex items-center gap-2 rounded-full border border-electric-blue/30 bg-electric-blue/10 px-3.5 py-1.5 font-mono text-[11px] text-electric-cyan">
             <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Dual-Auth Protected</span>
+            <span>Public Portfolio • Admin Protected</span>
           </div>
         </div>
       </div>

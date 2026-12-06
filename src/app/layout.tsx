@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   description:
     "Personal engineering portfolio of K PRAVEEN, a first-year Electronics and Communication Engineering student at KPR Institute of Engineering and Technology (KPRIET), exploring electronics, AI, hardware, software, and interactive 3D systems.",
   robots: {
-    index: false,
-    follow: false,
+    index: true,
+    follow: true,
   },
 };
 

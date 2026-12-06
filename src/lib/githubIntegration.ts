@@ -209,7 +209,7 @@ export async function createOrConnectGithubRepo(params: {
   }
 
   const owner = sanitizeText(params.owner, 60) || "badcap67";
-  const repo = sanitizeText(params.repo, 80) || "k-praveen-ece-portfolio";
+  const repo = sanitizeText(params.repo, 80) || "k-praveen-portfolio";
   const headers = {
     Accept: "application/vnd.github+json",
     Authorization: `Bearer ${token}`,
@@ -328,7 +328,7 @@ export async function syncAndPushToGithub(params: {
   }
 
   const owner = sanitizeText(params.owner, 60) || "badcap67";
-  const repo = sanitizeText(params.repo, 80) || "k-praveen-ece-portfolio";
+  const repo = sanitizeText(params.repo, 80) || "k-praveen-portfolio";
   const remoteUrl = `https://github.com/${owner}/${repo}.git`;
 
   const existingRemote = await runGit(["remote", "get-url", "origin"]).catch(

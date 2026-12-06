@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const repo =
     sanitizeText(request.nextUrl.searchParams.get("repo"), 80) ||
     data.siteSettings.githubRepo ||
-    "k-praveen-ece-portfolio";
+    "k-praveen-portfolio";
 
   const status = await inspectGithubConnection(owner, repo);
   return NextResponse.json(status, {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
   const repo =
     sanitizeText(body.repo, 80) ||
     data.siteSettings.githubRepo ||
-    "k-praveen-ece-portfolio";
+    "k-praveen-portfolio";
   const ip = getClientIp(request);
 
   try {
