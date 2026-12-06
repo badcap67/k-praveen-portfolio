@@ -2,7 +2,7 @@
 
 A publicly accessible, full-stack **Electronics & Communication Engineering (ECE)** portfolio and password-protected **Owner Content Management System (CMS)** built for **K PRAVEEN** (*KPR Institute of Engineering and Technology (KPRIET), Coimbatore, Tamil Nadu, India*).
 
-- **Public Portfolio URL:** _Pending final cloud deployment — will be added once live_
+- **Public Portfolio URL:** https://k-praveen-portfolio.vercel.app/
 - **GitHub Repository:** https://github.com/badcap67/k-praveen-portfolio
 - **Academic Email:** `26ec375@kpriet.ac.in`
 - **Professional Email:** `praveenkad.67@gmail.com`
