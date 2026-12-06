@@ -20,7 +20,7 @@
     "@fontsource/jetbrains-mono": "^5.2.5",
     "@fontsource/space-grotesk": "^5.2.5",
     "@prisma/client": "^6.8.2",
-    "@vercel/blob": "^1.1.1",
+    "@vercel/blob": "^2.9.0",
     "framer-motion": "^12.12.1",
     "lucide-react": "^0.511.0",
     "next": "^15.3.2",

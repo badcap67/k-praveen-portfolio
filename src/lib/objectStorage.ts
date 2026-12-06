@@ -8,7 +8,11 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { del as deleteVercelBlob, put as putVercelBlob } from "@vercel/blob";
+import {
+  del as deleteVercelBlob,
+  get as getVercelBlob,
+  put as putVercelBlob,
+} from "@vercel/blob";
 import { getPrisma, isDatabaseConfigured } from "./prisma";
 
 export type ObjectStorageMode =
@@ -165,7 +169,7 @@ export async function persistAssetFile(params: {
 
   if (mode === "vercel-blob") {
     const blob = await putVercelBlob(`portfolio/${objectKey}`, buffer, {
-      access: "public",
+      access: "private",
       contentType: sig.mime,
       addRandomSuffix: true,
     });
@@ -308,9 +312,11 @@ export async function readStoredAsset(objectKey: string): Promise<{
     });
     if (record) {
       if (record.storageProvider === "vercel-blob" && record.externalUrl) {
-        const res = await fetch(record.externalUrl);
-        if (res.ok) {
-          const ab = await res.arrayBuffer();
+        const res = await getVercelBlob(record.externalUrl, {
+          access: "private",
+        });
+        if (res && res.statusCode === 200 && res.stream) {
+          const ab = await new Response(res.stream).arrayBuffer();
           return {
             buffer: Buffer.from(ab),
             mimeType: record.mimeType,
