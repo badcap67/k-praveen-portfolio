@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PublishStatus {
+  PUBLISHED
+  DRAFT
+}
+
+model Profile {
+  id                    String   @id @default("primary")
+  fullName              String
+  role                  String
+  institution           String
+  location              String
+  headline              String
+  supportingDescription String
+  aboutTitle            String
+  aboutSummary          String
+  aboutHighlights       String[]
+  academicEmail         String   @default("")
+  professionalEmail     String   @default("")
+  linkedinUrl           String   @default("")
+  githubUrl             String   @default("")
+  otherProfiles         Json     @default("[]")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("profiles")
+}
+
+model Education {
+  id                 String   @id @default("primary")
+  institution        String
+  location           String
+  degree             String
+  yearLevel          String
+  academicPeriod     String   @default("")
+  cgpa               String   @default("")
+  academicScoresNote String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("educations")
+}
+
+model UploadedAsset {
+  id               String            @id @default(cuid())
+  originalName     String
+  mimeType         String
+  sizeBytes        Int
+  storageProvider  String            // "s3" | "postgres-bytea" | "local-fs"
+  objectKey        String            @unique
+  publicUrl        String
+  dataBytes        Bytes?
+  sha256           String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  certificateFiles CertificateFile[]
+  resumeFiles      ResumeFile[]
+
+  @@map("uploaded_assets")
+}
+
+model Certification {
+  id              String           @id @default(cuid())
+  title           String
+  issuer          String
+  issueDate       String
+  expirationDate  String           @default("")
+  credentialId    String           @default("")
+  verificationUrl String           @default("")
+  skillsAcquired  String[]
+  description     String           @default("")
+  category        String           @default("Technical Certification")
+  visibility      PublishStatus    @default(PUBLISHED)
+  sortOrder       Int              @default(0)
+  certificateFile CertificateFile?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([visibility, sortOrder])
+  @@map("certifications")
+}
+
+model CertificateFile {
+  id              String        @id @default(cuid())
+  certificationId String        @unique
+  certification   Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  assetId         String
+  asset           UploadedAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  filename        String
+  mimeType        String
+  sizeBytes       Int
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("certificate_files")
+}
+
+model Project {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  number           String
+  title            String
+  shortTitle       String
+  subtitle         String
+  category         String
+  statusLabel      String
+  statusTone       String           @default("prototype")
+  achievementBadge String           @default("")
+  sceneType        String           @default("esp32")
+  summary          String
+  problemStatement String
+  solution         String
+  hardware         String[]
+  software         String[]
+  technologies     String[]
+  myContribution   String[]
+  thumbnailUrl     String           @default("")
+  screenshots      String[]
+  demoVideoUrl     String           @default("")
+  githubUrl        String           @default("")
+  liveDemoUrl      String           @default("")
+  researchTopics   String[]
+  researchNote     String           @default("")
+  featured         Boolean          @default(true)
+  visibility       PublishStatus    @default(PUBLISHED)
+  sortOrder        Int              @default(0)
+  features         ProjectFeature[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([visibility, featured, sortOrder])
+  @@map("projects")
+}
+
+model ProjectFeature {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      String   // "IMPLEMENTED" | "PLANNED"
+  text      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([projectId, kind])
+  @@map("project_features")
+}
+
+model Achievement {
+  id                String        @id @default(cuid())
+  title             String
+  organization      String        @default("")
+  eventName         String        @default("")
+  category          String
+  description       String
+  positionPrize     String        @default("")
+  dateLabel         String        @default("")
+  verifiedHighlight String
+  proofAssetId      String        @default("")
+  proofUrl          String        @default("")
+  proofFilename     String        @default("")
+  proofMimeType     String        @default("")
+  visibility        PublishStatus @default(PUBLISHED)
+  sortOrder         Int           @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([visibility, sortOrder])
+  @@map("achievements")
+}
+
+model Skill {
+  id               String        @id @default(cuid())
+  categoryId       String
+  categoryTitle    String
+  categorySubtitle String
+  accent           String        @default("blue")
+  name             String
+  stage            String
+  signalLevel      Int           @default(2)
+  note             String        @default("")
+  visibility       PublishStatus @default(PUBLISHED)
+  sortOrder        Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([categoryId, visibility, sortOrder])
+  @@map("skills")
+}
+
+model ResearchInterest {
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  title      String
+  domain     String
+  summary    String
+  topics     String[]
+  statusNote String
+  visibility PublishStatus @default(PUBLISHED)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([visibility, sortOrder])
+  @@map("research_interests")
+}
+
+model TimelineEvent {
+  id          String        @id @default(cuid())
+  phase       String
+  title       String
+  description String
+  period      String
+  status      String        @default("active")
+  visibility  PublishStatus @default(PUBLISHED)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([visibility, sortOrder])
+  @@map("timeline_events")
+}
+
+model ResumeFile {
+  id          String        @id @default(cuid())
+  assetId     String?
+  asset       UploadedAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  filename    String
+  mimeType    String        @default("application/pdf")
+  sizeBytes   Int           @default(0)
+  externalUrl String        @default("")
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("resume_files")
+}
+
+model SiteSettings {
+  id                  String    @id @default("primary")
+  siteTitle           String
+  githubOwner         String    @default("badcap67")
+  githubRepo          String    @default("k-praveen-ece-portfolio")
+  lastGithubSyncAt    DateTime?
+  lastGithubCommitSha String    @default("")
+  updatedAt           DateTime  @updatedAt
+
+  @@map("site_settings")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String   @default("")
+  summary    String
+  ipAddress  String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@map("admin_audit_logs")
+}
