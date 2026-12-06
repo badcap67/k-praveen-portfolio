@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminDashboardShell } from "@/components/admin/AdminDashboardShell";
-import { getActiveObjectStorageMode, isS3Configured } from "@/lib/objectStorage";
+import {
+  getActiveObjectStorageMode,
+  isS3Configured,
+  isVercelBlobConfigured,
+} from "@/lib/objectStorage";
 import { readPortfolioData } from "@/lib/portfolioStore";
 import { isDatabaseConfigured } from "@/lib/prisma";
 import {
@@ -31,6 +35,7 @@ export default async function AdminDashboardPage() {
         hasPortfolioPassword: isPasswordConfigured(),
         hasAdminPassword: isAdminPasswordConfigured(),
         hasDatabaseUrl: isDatabaseConfigured(),
+        hasBlobStorage: isVercelBlobConfigured(),
         hasS3Storage: isS3Configured(),
         hasGithubToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
         activeStorageMode: getActiveObjectStorageMode(),

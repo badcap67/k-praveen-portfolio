@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getActiveObjectStorageMode, isS3Configured } from "@/lib/objectStorage";
+import {
+  getActiveObjectStorageMode,
+  isS3Configured,
+  isVercelBlobConfigured,
+} from "@/lib/objectStorage";
 import { readPortfolioData } from "@/lib/portfolioStore";
 import { isDatabaseConfigured } from "@/lib/prisma";
 import {
@@ -26,6 +30,7 @@ export async function GET(request: NextRequest) {
         hasPortfolioPassword: isPasswordConfigured(),
         hasAdminPassword: isAdminPasswordConfigured(),
         hasDatabaseUrl: isDatabaseConfigured(),
+        hasBlobStorage: isVercelBlobConfigured(),
         hasS3Storage: isS3Configured(),
         hasGithubToken: Boolean(process.env.GITHUB_TOKEN?.trim()),
         activeStorageMode: getActiveObjectStorageMode(),

@@ -54,9 +54,10 @@ model UploadedAsset {
   originalName     String
   mimeType         String
   sizeBytes        Int
-  storageProvider  String            // "s3" | "postgres-bytea" | "local-fs"
+  storageProvider  String            // "vercel-blob" | "s3" | "postgres-bytea" | "local-fs"
   objectKey        String            @unique
   publicUrl        String
+  externalUrl      String            @default("")
   dataBytes        Bytes?
   sha256           String
   createdAt        DateTime          @default(now())

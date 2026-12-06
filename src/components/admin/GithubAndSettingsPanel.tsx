@@ -20,6 +20,7 @@ interface EnvStatus {
   hasPortfolioPassword: boolean;
   hasAdminPassword: boolean;
   hasDatabaseUrl: boolean;
+  hasBlobStorage?: boolean;
   hasS3Storage: boolean;
   hasGithubToken: boolean;
   activeStorageMode: string;
@@ -453,14 +454,16 @@ export function WebsiteSettingsPanel({
             <span className="font-mono text-[11px] uppercase">Object Storage</span>
           </div>
           <p className="mt-2 font-display text-base font-bold text-white">
-            {envStatus.hasS3Storage
-              ? "S3 / Cloudflare R2 Bucket"
-              : envStatus.hasDatabaseUrl
-                ? "PostgreSQL BYTEA Storage"
-                : "Local Disk (.data/uploads)"}
+            {envStatus.hasBlobStorage
+              ? "Vercel Blob Cloud Storage"
+              : envStatus.hasS3Storage
+                ? "S3 / Cloudflare R2 Bucket"
+                : envStatus.hasDatabaseUrl
+                  ? "PostgreSQL BYTEA Storage"
+                  : "Local Disk (.data/uploads)"}
           </p>
           <p className="mt-1 text-xs text-silver-400">
-            Configure S3_* env vars for external cloud object storage
+            Configure BLOB_READ_WRITE_TOKEN or S3_* for external cloud object storage
           </p>
         </div>
 

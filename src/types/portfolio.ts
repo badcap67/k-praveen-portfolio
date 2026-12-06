@@ -204,7 +204,7 @@ export interface PortfolioData {
   auditLogs?: AdminAuditLogItem[];
   storageInfo?: {
     databaseEngine: "postgresql" | "local-json";
-    objectStorage: "s3" | "postgres-bytea" | "local-fs";
+    objectStorage: "vercel-blob" | "s3" | "postgres-bytea" | "local-fs";
   };
   updatedAt: string;
 }

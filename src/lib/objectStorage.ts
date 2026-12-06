@@ -8,9 +8,14 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { del as deleteVercelBlob, put as putVercelBlob } from "@vercel/blob";
 import { getPrisma, isDatabaseConfigured } from "./prisma";
 
-export type ObjectStorageMode = "s3" | "postgres-bytea" | "local-fs";
+export type ObjectStorageMode =
+  | "vercel-blob"
+  | "s3"
+  | "postgres-bytea"
+  | "local-fs";
 
 export interface StoredAssetResult {
   id: string;
@@ -23,6 +28,10 @@ export interface StoredAssetResult {
   sha256: string;
 }
 
+export function isVercelBlobConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+}
+
 export function isS3Configured(): boolean {
   return Boolean(
     process.env.S3_BUCKET?.trim() &&
@@ -32,6 +41,7 @@ export function isS3Configured(): boolean {
 }
 
 export function getActiveObjectStorageMode(): ObjectStorageMode {
+  if (isVercelBlobConfigured()) return "vercel-blob";
   if (isS3Configured()) return "s3";
   if (isDatabaseConfigured()) return "postgres-bytea";
   return "local-fs";
@@ -73,7 +83,6 @@ export function detectAllowedAssetSignature(
 ): { ext: string; mime: string } | null {
   if (buffer.length < 12) return null;
 
-  // PNG
   if (
     buffer[0] === 0x89 &&
     buffer[1] === 0x50 &&
@@ -83,12 +92,10 @@ export function detectAllowedAssetSignature(
     return { ext: "png", mime: "image/png" };
   }
 
-  // JPEG
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { ext: "jpg", mime: "image/jpeg" };
   }
 
-  // WEBP
   if (
     buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
     buffer.subarray(8, 12).toString("ascii") === "WEBP"
@@ -96,17 +103,14 @@ export function detectAllowedAssetSignature(
     return { ext: "webp", mime: "image/webp" };
   }
 
-  // PDF
   if (buffer.subarray(0, 5).toString("ascii") === "%PDF-") {
     return { ext: "pdf", mime: "application/pdf" };
   }
 
   if (allowVideo) {
-    // MP4 / ISO Base Media (ftyp at offset 4)
     if (buffer.subarray(4, 8).toString("ascii") === "ftyp") {
       return { ext: "mp4", mime: "video/mp4" };
     }
-    // WebM (EBML header 1A 45 DF A3)
     if (
       buffer[0] === 0x1a &&
       buffer[1] === 0x45 &&
@@ -158,6 +162,50 @@ export async function persistAssetFile(params: {
   const mode = getActiveObjectStorageMode();
   const publicUrl = `/api/uploads/${objectKey}`;
   const prisma = getPrisma();
+
+  if (mode === "vercel-blob") {
+    const blob = await putVercelBlob(`portfolio/${objectKey}`, buffer, {
+      access: "public",
+      contentType: sig.mime,
+      addRandomSuffix: false,
+    });
+
+    if (prisma) {
+      const created = await prisma.uploadedAsset.create({
+        data: {
+          originalName,
+          mimeType: sig.mime,
+          sizeBytes: buffer.length,
+          storageProvider: "vercel-blob",
+          objectKey,
+          publicUrl,
+          externalUrl: blob.url,
+          sha256,
+        },
+      });
+      return {
+        id: created.id,
+        objectKey,
+        originalName,
+        mimeType: sig.mime,
+        sizeBytes: buffer.length,
+        storageProvider: "vercel-blob",
+        publicUrl,
+        sha256,
+      };
+    }
+
+    return {
+      id: randomId,
+      objectKey,
+      originalName,
+      mimeType: sig.mime,
+      sizeBytes: buffer.length,
+      storageProvider: "vercel-blob",
+      publicUrl,
+      sha256,
+    };
+  }
 
   if (mode === "s3") {
     const s3 = createS3Client();
@@ -231,7 +279,6 @@ export async function persistAssetFile(params: {
     };
   }
 
-  // Persistent local directory fallback
   const dir = await getLocalUploadsDir();
   await fs.writeFile(path.join(dir, objectKey), buffer);
 
@@ -260,6 +307,17 @@ export async function readStoredAsset(objectKey: string): Promise<{
       where: { objectKey },
     });
     if (record) {
+      if (record.storageProvider === "vercel-blob" && record.externalUrl) {
+        const res = await fetch(record.externalUrl);
+        if (res.ok) {
+          const ab = await res.arrayBuffer();
+          return {
+            buffer: Buffer.from(ab),
+            mimeType: record.mimeType,
+            originalName: record.originalName,
+          };
+        }
+      }
       if (record.storageProvider === "s3" && isS3Configured()) {
         const s3 = createS3Client();
         const obj = await s3.send(
@@ -346,6 +404,13 @@ export async function removeStoredAssetByUrl(url: string): Promise<void> {
       where: { objectKey },
     });
     if (record) {
+      if (
+        record.storageProvider === "vercel-blob" &&
+        record.externalUrl &&
+        isVercelBlobConfigured()
+      ) {
+        await deleteVercelBlob(record.externalUrl).catch(() => {});
+      }
       if (record.storageProvider === "s3" && isS3Configured()) {
         const s3 = createS3Client();
         await s3

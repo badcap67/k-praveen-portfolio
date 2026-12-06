@@ -54,6 +54,7 @@ interface EnvStatus {
   hasPortfolioPassword: boolean;
   hasAdminPassword: boolean;
   hasDatabaseUrl: boolean;
+  hasBlobStorage?: boolean;
   hasS3Storage: boolean;
   hasGithubToken: boolean;
   activeStorageMode: string;
