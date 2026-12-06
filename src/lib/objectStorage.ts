@@ -167,7 +167,7 @@ export async function persistAssetFile(params: {
     const blob = await putVercelBlob(`portfolio/${objectKey}`, buffer, {
       access: "public",
       contentType: sig.mime,
-      addRandomSuffix: false,
+      addRandomSuffix: true,
     });
 
     if (prisma) {
